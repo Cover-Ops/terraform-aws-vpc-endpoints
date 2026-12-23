@@ -30,14 +30,22 @@ variable "cost_centre" {
 variable "vpc_id" {
   description = "The VPC whose private subnets reach S3 or DynamoDB through a NAT gateway today."
   type        = string
+  validation {
+    condition     = can(regex("^vpc-[0-9a-f]{8,17}$", var.vpc_id))
+    error_message = "Give a VPC id, e.g. vpc-0a1b2c3d4e5f67890."
+  }
 }
 
 variable "route_table_ids" {
-  description = "Route tables of the subnets that should use the endpoints (usually the private ones behind the NAT gateway)."
+  description = "Route tables of the subnets that should use the endpoints (usually the private ones behind the NAT gateway). Subnet ids do not work here."
   type        = list(string)
   validation {
     condition     = length(var.route_table_ids) > 0
     error_message = "Give at least one route table."
+  }
+  validation {
+    condition     = alltrue([for r in var.route_table_ids : can(regex("^rtb-[0-9a-f]{8,17}$", r))])
+    error_message = "Each entry must be a route table id (rtb-...), not a subnet id (subnet-...)."
   }
 }
 
